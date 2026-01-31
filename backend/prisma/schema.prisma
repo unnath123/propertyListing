@@ -1,0 +1,109 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  role         String    @default("admin")
+  lastLogin    DateTime? @map("last_login")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  @@map("admin_users")
+}
+
+model Listing {
+  id              String    @id @default(cuid())
+  title           String    @db.VarChar(255)
+  slug            String    @unique
+  price           Decimal   @db.Decimal(12, 2)
+  description     String    @db.Text
+  category        String    // "residential", "commercial", "land", etc.
+  status          String    @default("draft") // draft, published, sold, archived
+  featured        Boolean   @default(false)
+  isNew           Boolean   @default(true) @map("is_new")
+  
+  // Location & Specifications
+  location        String
+  address         String?   // Full address
+  city            String?
+  state           String?
+  zipCode         String?   @map("zip_code")
+  country         String?   @default("US")
+  
+  // Flexible attributes stored as JSON
+  // Example: {bedrooms: 3, bathrooms: 2, area: 1500, yearBuilt: 2020, amenities: ["pool", "garage"]}
+  attributes      Json      @default("{}")
+  
+  // SEO Metadata
+  metaTitle       String?   @map("meta_title")
+  metaDescription String?   @map("meta_description")
+  metaKeywords    String?   @map("meta_keywords")
+  
+  // Relations
+  media           Media[]
+  inquiries       Inquiry[]
+  
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  
+  @@index([status])
+  @@index([category])
+  @@index([price])
+  @@index([featured])
+  @@index([slug])
+  @@index([location])
+  @@map("listings")
+}
+
+model Media {
+  id              String    @id @default(cuid())
+  listingId       String    @map("listing_id")
+  listing         Listing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  
+  url             String
+  thumbnailUrl    String?   @map("thumbnail_url")
+  type            String    // "image", "pdf", "video"
+  isCover         Boolean   @default(false) @map("is_cover")
+  orderIndex      Int       @default(0) @map("order_index")
+  altText         String?   @map("alt_text")
+  fileSize        Int?      @map("file_size")
+  
+  createdAt       DateTime  @default(now()) @map("created_at")
+  
+  @@index([listingId])
+  @@map("media")
+}
+
+model Inquiry {
+  id              String    @id @default(cuid())
+  listingId       String    @map("listing_id")
+  listing         Listing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  
+  name            String
+  email           String
+  phone           String?
+  message         String    @db.Text
+  status          String    @default("new") // new, contacted, archived
+  ipAddress       String?   @map("ip_address")
+  userAgent       String?   @map("user_agent")
+  
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  
+  @@index([listingId])
+  @@index([status])
+  @@index([email])
+  @@index([createdAt])
+  @@map("inquiries")
+}
