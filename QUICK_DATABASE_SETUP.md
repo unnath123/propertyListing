@@ -31,7 +31,7 @@ This will:
 
 ```powershell
 docker ps
-```
+``` 
 
 You should see `postgres-property` in the list.
 
